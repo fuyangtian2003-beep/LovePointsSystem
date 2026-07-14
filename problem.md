@@ -15,3 +15,11 @@
 3. **并发读写导致的数据结构脏更新**
    - **问题现象**：在大并发压测下，若在 `compute` 块内执行多个嵌套 Map 的写操作，极易产生并发死锁或脏更新。
    - **解决办法**：使用 `departmentDonors.computeIfAbsent(deptId, k -> new ConcurrentHashMap<>())` 原子获取科室 Map，然后利用 `patientMap.merge(patientId, points, Math::max)` 乐观合并最高积分，全程无显示加锁。
+
+4. **非法 Session 未作前置时序拦截风险**
+   - **问题现象**：如果逻辑为“先读取 Request Body，再校验 Sessionkey”，恶意攻击者可能发送超大的 Garbage Body 请求，在验证失败返回 403 之前，就已经大量消耗了服务器的 IO 与反序列化 CPU。
+   - **解决办法**：优化路由时序，优先校验 `sessionkey` 的合法性。若无效直接阻断并返回 `403`，只有当会话验证通过，才执行 `RequestBody` 的 InputStream 读取。
+
+5. **编译产物不同步风险**
+   - **问题现象**：若把 shade 打包配置的输出路径留在默认的 `target/` 下，根目录下的 `love-points-system.jar` 与源码很容易出现版本脱节，导致打包交付审核不通过。
+   - **解决办法**：在 `pom.xml` 的 `maven-shade-plugin` 中显式指定 `<outputDirectory>${project.basedir}</outputDirectory>` 以及 `<finalName>love-points-system</finalName>`，让 Maven 打包流程强行自动更新根目录下的 JAR 包。

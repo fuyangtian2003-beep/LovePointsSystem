@@ -14,3 +14,8 @@
 
 3. **多维嵌套 ConcurrentHashMap 无锁乐观合并**
    - **设计精髓**：针对“科室-患者-最高积分”的统计需求，使用 `ConcurrentHashMap` 嵌套。更新时直接通过 `merge(patientId, points, Math::max)` 配合 CAS 机制，由底层硬件层面实现多线程下最高积分的更新，性能极高。
+
+4. **TOP 20 排行榜 O(n log 20) 最小堆算法**
+   - **设计精髓**：弃用 O(n log n) 的全量 Stream 排序，转而使用 `PriorityQueue` 维护大小为 20 的最小堆。堆顶存放 TOP 20 中“最弱”的元素。遍历时与堆顶进行快速强弱对比并做动态淘汰，让读请求的 CPU 耗费不再随患者总数膨胀而剧烈上升。
+   - **复用提示词**：
+     > “在大样本的 TOP-K 排名查询中，使用 PriorityQueue 最小堆实现在 O(n log K) 复杂度下的动态淘汰排序，代替全量排序以节省 CPU。”
